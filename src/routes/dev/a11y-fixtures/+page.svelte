@@ -2,7 +2,8 @@
   // Self-contained accessibility fixtures for the Playwright + axe-core CI gate.
   // The site body is black (see app.html / app.css), so everything here is light
   // text on black, and links are forced light to beat the global dark `a` colour.
-  // No placeholders (the global `::placeholder` colour is low-contrast on white).
+  // No placeholders: the global `::placeholder` colour is not part of what this page
+  // tests.
   let submitted = $state(false);
 </script>
 
