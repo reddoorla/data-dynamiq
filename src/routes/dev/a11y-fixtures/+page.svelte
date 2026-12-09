@@ -2,7 +2,8 @@
   // Self-contained accessibility fixtures for the Playwright + axe-core CI gate.
   // The site body is black (see app.html / app.css), so everything here is light
   // text on black, and links are forced light to beat the global dark `a` colour.
-  // No placeholders (the global `::placeholder` colour is low-contrast on white).
+  // No placeholders: the global `::placeholder` colour is not part of what this page
+  // tests.
   let submitted = $state(false);
 </script>
 
@@ -32,7 +33,7 @@
           id="fx-name"
           name="name"
           type="text"
-          class="text-black px-2 py-1 rounded border border-white w-full max-w-sm"
+          class="bg-black text-white px-2 py-1 rounded border border-white w-full max-w-sm"
         />
       </div>
       <div class="flex flex-col gap-1 items-start">
@@ -41,7 +42,7 @@
           id="fx-email"
           name="email"
           type="email"
-          class="text-black px-2 py-1 rounded border border-white w-full max-w-sm"
+          class="bg-black text-white px-2 py-1 rounded border border-white w-full max-w-sm"
         />
       </div>
       <div class="flex flex-col gap-1 items-start">
@@ -49,7 +50,8 @@
         <textarea
           id="fx-message"
           name="message"
-          class="text-black px-2 py-1 rounded border border-white w-full max-w-sm"></textarea>
+          class="bg-black text-white px-2 py-1 rounded border border-white w-full max-w-sm"
+        ></textarea>
       </div>
       <button type="submit" class="px-4 py-2 border-2 border-white rounded bump"> Submit </button>
       {#if submitted}
