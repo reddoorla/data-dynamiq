@@ -480,6 +480,20 @@ test.describe("/privacy", () => {
     ).toBeVisible();
   });
 
+  test("carries the lawyer's three wording edits (12-10 review)", async ({ page }) => {
+    await page.goto("/privacy", { waitUntil: "domcontentloaded" });
+    const text = (await page.locator("article").innerText()).replace(/\s+/g, " ");
+    expect(text).toContain(
+      "This policy generally explains what information the site collects, why, who else receives it, and some of the choices you have.",
+    );
+    expect(text).toContain(
+      "We do not sell your personal information, nor do we knowingly provide it to anyone other than as described herein.",
+    );
+    expect(text).toContain(
+      "over time and across different websites. We do not control these service providers but the following is what we understand about their policies and practices.",
+    );
+  });
+
   test("is the only page that asks not to be indexed", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
