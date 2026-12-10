@@ -1,4 +1,5 @@
-export const PRIVACY_POLICY_DRAFT = true;
+// Final (decision 2026-12-10-1959, answer 2(a)): a lawyer reviewed the policy on 12-10 and found nothing wrong, so the DRAFT banner and the page's noindex come off.
+export const PRIVACY_POLICY_DRAFT = false;
 
 export const PRIVACY_PATH = "/privacy";
 
