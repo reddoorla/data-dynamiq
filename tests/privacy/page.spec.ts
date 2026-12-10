@@ -452,12 +452,14 @@ async function contrastAgainstGround(el: Locator, name: string): Promise<number>
 }
 
 test.describe("/privacy", () => {
-  test("renders the DRAFT policy, noindex, with this site's services", async ({ page }) => {
+  test("renders the final policy and lets it be indexed, with this site's services", async ({
+    page,
+  }) => {
     const response = await page.goto("/privacy", { waitUntil: "domcontentloaded" });
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle("Privacy Policy");
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
-    await expect(page.getByTestId("privacy-draft")).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    await expect(page.getByTestId("privacy-draft")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
     for (const id of ["forms", "ga4", "vimeo", "googleFonts", "netlify"]) {
       await expect(page.getByTestId(`service-${id}`)).toBeVisible();
@@ -494,7 +496,7 @@ test.describe("/privacy", () => {
     );
   });
 
-  test("is the only page that asks not to be indexed", async ({ page }) => {
+  test("the home page asks to be indexed too", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   });
