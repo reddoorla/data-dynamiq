@@ -5,7 +5,8 @@ export const prerender = "auto";
 // Wireframer", lorem ipsum and all) and the Prismic slice simulator. They were
 // public and indexable on www.datadynamiq.com until 2026-12-22. Deleting the
 // gallery is the real fix; until then no crawler should keep them.
-// tests/seo/noindex.spec.ts lists the same paths and fails if one is missed.
+// tests/seo/noindex.spec.ts lists the same paths and fails if one of them loses
+// the tag; a new scaffold route must be added to both lists by hand.
 const NOT_SITE_ROUTES = new Set([
   "/blogs",
   "/contacts",

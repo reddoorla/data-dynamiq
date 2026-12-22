@@ -26,9 +26,14 @@ const notSitePages = [
   "/values",
   "/slice-simulator",
   "/preview",
+  // The [uid] half of the preview segment, not only its index.
+  "/preview/home",
 ];
 
-const sitePages = ["/", "/privacy"];
+// /home is a Prismic `[uid]` page: a different route id from `/`, so a rule
+// that swept up every [uid] page would fail here. (/privacy cannot fail this
+// way: its own `noindex: false` merges over the layout's.)
+const sitePages = ["/", "/privacy", "/home"];
 
 async function robotsMeta(
   request: import("@playwright/test").APIRequestContext,
@@ -40,7 +45,10 @@ async function robotsMeta(
   // Guards the reader: every page's head has a <title>, so a response this
   // regex cannot read (an empty body, a JSON error) fails here, not below.
   expect(html, `${path}: no <title> in the response`).toMatch(/<title>/);
-  return [...html.matchAll(/<meta\s+name="robots"\s+content="([^"]*)"/g)].map((match) => match[1]);
+  // Any robots meta, whatever its attribute order or quoting.
+  return [...html.matchAll(/<meta\b[^>]*\bname=["']robots["'][^>]*>/g)].map(
+    (match) => /\bcontent=["']([^"']*)["']/.exec(match[0])?.[1] ?? "",
+  );
 }
 
 for (const path of notSitePages) {
