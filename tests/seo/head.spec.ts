@@ -3,9 +3,8 @@ import { test, expect } from "@playwright/test";
 // The fleet's nightly browser audit (reddoor-maintenance src/audits/browser.ts,
 // `titleMetaOk`) fails a site when any sampled route has an empty <title> or
 // meta description, or when two routes share a title. This pins the same three
-// rules over the site's own pages. The gallery routes in tests/smoke/routes.ts
-// are the scaffold's component demos, which the audit never samples, so they
-// are not listed here; a real page added to the site belongs in this list.
+// rules over the site's own pages. A real page added to the site belongs in
+// this list.
 const sitePages = ["/", "/privacy"];
 
 // The audit reads the head as the server sends it, so JavaScript is off: a tag

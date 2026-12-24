@@ -1,29 +1,14 @@
 import { test, expect } from "@playwright/test";
 
-// This repo was forked from Reddoor's wireframer scaffold and still ships its
-// component gallery (/navs, /footers, ... titled "... | Reddoor Wireframer",
-// with lorem ipsum). On 2026-12-22 all fourteen answered 200 on
-// www.datadynamiq.com with no robots meta, as did /slice-simulator and the
-// /preview copy of the home page. None is a page of the client's site, so each
-// must tell crawlers not to index it. The real pages must stay indexable: a
-// rule that marked everything would pass the first half of this file.
+// /slice-simulator and the /preview copies of real pages answer 200 on the
+// client's domain. None is a page of the client's site, so each must tell
+// crawlers not to index it. The real pages must stay indexable: a rule that
+// marked everything would pass the first half of this file. (The scaffold's
+// component gallery was listed here until it was deleted;
+// tests/smoke/scaffold-gone.spec.ts holds that.)
 // It reads the HTML the server sends, as a crawler does, and needs no browser.
 
 const notSitePages = [
-  "/blogs",
-  "/contacts",
-  "/content",
-  "/ctas",
-  "/faqs",
-  "/footers",
-  "/lists",
-  "/mastheads",
-  "/navs",
-  "/plans",
-  "/sliders",
-  "/teams",
-  "/testimonials",
-  "/values",
   "/slice-simulator",
   "/preview",
   // The [uid] half of the preview segment, not only its index.
