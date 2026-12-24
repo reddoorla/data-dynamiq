@@ -33,9 +33,9 @@ What an agent working here needs to know:
   treats that name as a placeholder and skips this site by design.
   `/slice-simulator` is server-rendered (`prerender = false`) so
   `src/hooks.server.ts` can drop netlify.toml's `X-Frame-Options` there and let
-  Prismic frame it. The gallery routes (`/navs`, `/footers`, `/sliders`, `/teams`,
-  `/faqs` and a dozen more) are that scaffold's component demos, not pages of
-  the site. Read them as inherited, not as design intent.
+  Prismic frame it. The scaffold's fourteen gallery routes (`/navs`, `/plans`,
+  `/teams` and the rest) and the components only they used were deleted on
+  2026-12-24; `tests/smoke/scaffold-gone.spec.ts` fails if one answers again.
 - **`docs/UPGRADE_NOTES.md` is a snapshot, not current state.** Its "remaining
   work" section lists things that were finished in the same PR it describes.
 
