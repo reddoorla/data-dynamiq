@@ -14,6 +14,8 @@ earlier one and says so.
 
 ## 2026-09-05 — Journal opened, and 51 commits summarised rather than reconstructed (`chore/work-journal`)
 
+> Superseded in part by 2026-12-24 — The fourteen scaffold gallery pages are deleted.
+
 The journal starts today, so this first entry is a **backfill**: a coarse
 summary read off the commit log, not written from memory. Detail below this
 line is contemporaneous; detail above it is not, and nothing here should be
@@ -327,6 +329,6 @@ The 12-22 entry's `noindex` was the stopgap; the operator chose deletion on 12-2
 
 Twenty-six files in `src/lib` went with the routes because only they reached them, found by walking imports from every surviving route, test and config: 17 components, 5 icons and 4 placeholder images (870,125 bytes). The diff removes 3,262 lines; the build goes from 3,776,506 to 2,234,831 bytes. `@lucide/svelte`, `svelte-gestures` and `swipeAction.ts` stay, because the home page uses them. Eight `src/lib` files nothing imported before this change either (`evolving.svg`, `quote.svg`, the two hollow chevrons and others) were left alone.
 
-The risk in deleting markup under Tailwind is a class that a surviving page builds from parts and only got because a deleted page spelled it out. The CSS lost 242 class names (39,576 to 29,776 bytes); none appears whole in the surviving source, and the only built names, `ContentBox`'s `justify-{…}` and `text-{…}`, are all still in the CSS.
+The risk in deleting markup under Tailwind is a class that a surviving page builds from parts and only got because a deleted page spelled it out. The CSS lost 236 class names (39,576 to 29,776 bytes); none appears whole in the surviving source, and the only built names, `ContentBox`'s `justify-{…}` and `text-{…}`, are all still in the CSS. Four `@source inline` safelist entries in `src/app.css` (`w-[360px]`, `aspect-square`, `aspect-[4/3]`, `aspect-[16/9]`) lost their last user here and were left: they cost a few bytes and show nowhere.
 
 `tests/smoke/routes.ts` held the pages at 200 and `tests/seo/noindex.spec.ts` held them at 200 with `noindex`; both lists lose the fourteen, which is what the decision changes, and the new spec asserts the 404s, that no page links to one, and that a sitemap, if the site ever gets one, lists none. The site has no sitemap today, so that last test passes without checking anything until there is one; a planted `static/sitemap.xml` listing `/teams` turned it red, and one listing only `/` passed. The known-bug allowance for `TeamBox`'s nested anchors went with `TeamBox`.
