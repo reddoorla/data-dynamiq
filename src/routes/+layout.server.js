@@ -5,7 +5,9 @@ export const load = async ({ cookies, route, params }) => {
   // arrive via a Prismic preview link have it set, normal visitors never do.
   // Gate the Prismic toolbar on it (the toolbar sets ~21 third-party cookies
   // that otherwise hit every visitor and fail Lighthouse Best Practices).
-  const isPreviewSession = !!cookies.get("io.prismic.preview");
+  // The v5 toolbar keeps its session in the second one and can set the first from it.
+  const isPreviewSession =
+    !!cookies.get("io.prismic.preview") || !!cookies.get("io.prismic.previewSession");
 
   // The Prismic slice simulator is a tool, not a page of the site, and
   // /preview/... is the editors' copy of a real page (the optional

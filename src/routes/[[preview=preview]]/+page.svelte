@@ -40,6 +40,14 @@
 
   let activeValue = $state(1);
   const setActiveValue = (i: number) => (activeValue = i);
+  const dots = $state<HTMLButtonElement[]>([]);
+  // The arrow that reaches an end is disabled there, which would drop the keyboard's place, so the
+  // focus goes to that item's dot.
+  const step = (by: 1 | -1) => {
+    activeValue += by;
+    if (activeValue === 1 || activeValue === 3)
+      dots[activeValue - 1]?.focus({ preventScroll: true });
+  };
 
   run(() => {
     if (activeValue < 1) activeValue = 1;
@@ -252,11 +260,10 @@
             <p role="alert">{errorMsg}</p>
           {/if}
 
-          <!-- Mounted only while the modal is open, as before the modal stayed in the
-               DOM: otherwise every homepage visit would load Cloudflare's script. -->
-          {#if isFormOpen}
-            <TurnstileWidget onToken={(t) => (turnstileToken = t)} />
-          {/if}
+          <!-- Always in the DOM, so the fleet's form-e2e probe finds the mount point at
+               domcontentloaded; active only while the modal is open, so a homepage
+               visit does not load Cloudflare's script. -->
+          <TurnstileWidget active={isFormOpen} onToken={(t) => (turnstileToken = t)} />
 
           <ContactButton type="submit" text="request info" disabled={submitting} />
         </form>
@@ -344,46 +351,42 @@
       <div
         class="absolute h-10 flex align-middle justify-start xl:left-8 translate-x-[2px] -bottom-4 lg:hidden"
       >
-        <div
-          class="h-[10px] w-[10px] border-[1.5px] rounded-full transition-all duration-1000 cursor-pointer hover:opacity-60 mr-4 {activeValue ===
-          1
-            ? 'bg-primary border-primary'
-            : 'border-white'}"
-          onclick={() => setActiveValue(1)}
-          aria-hidden
-        ></div>
-        <div
-          class="h-[10px] w-[10px] border-[1.5px] rounded-full transition-all duration-1000 cursor-pointer hover:opacity-60 mr-4 {activeValue ===
-          2
-            ? 'bg-primary border-primary'
-            : 'border-white'}"
-          onclick={() => setActiveValue(2)}
-          aria-hidden
-        ></div>
-        <div
-          class="h-[10px] w-[10px] border-[1.5px] rounded-full transition-all duration-1000 cursor-pointer hover:opacity-60 mr-4 {activeValue ===
-          3
-            ? 'bg-primary border-primary'
-            : 'border-white'}"
-          onclick={() => setActiveValue(3)}
-          aria-hidden
-        ></div>
+        {#each [1, 2, 3] as item, i (item)}
+          <!-- The ::before widens the 10px dot's tap target to 24px without moving it. -->
+          <button
+            type="button"
+            bind:this={dots[i]}
+            class="relative h-[10px] w-[10px] border-[1.5px] rounded-full transition-all duration-1000 cursor-pointer hover:opacity-60 mr-4 before:absolute before:-inset-[8.5px] before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white {activeValue ===
+            item
+              ? 'bg-primary border-primary'
+              : 'border-white'}"
+            onclick={() => setActiveValue(item)}
+            aria-label="Show item {item} of 3"
+            aria-current={activeValue === item ? "true" : undefined}
+          ></button>
+        {/each}
       </div>
       <button
-        onclick={() => activeValue--}
-        class="{activeValue == 1 || innerWidth > 1024
+        type="button"
+        onclick={() => step(-1)}
+        disabled={activeValue === 1}
+        aria-label="Previous item"
+        class="{activeValue === 1
           ? 'opacity-0 pointer-events-none'
-          : ''} absolute left-0 top-[20%] h-6 w-6 rounded-full border-primary border-2 p-1 flex align-middle justify-center cursor-pointer transition duration-500 hover:bg-primary hover:border-primary"
+          : ''} lg:hidden absolute left-0 top-[20%] h-6 w-6 rounded-full border-primary border-2 p-1 flex align-middle justify-center cursor-pointer transition duration-500 hover:bg-primary hover:border-primary"
       >
-        <img alt="chevron-left" src={chevronLeft} class="-translate-x-[1px] brightness-200" />
+        <img alt="" src={chevronLeft} class="-translate-x-[1px] brightness-200" />
       </button>
       <button
-        onclick={() => activeValue++}
-        class="{activeValue == 3 || innerWidth > 1024
+        type="button"
+        onclick={() => step(1)}
+        disabled={activeValue === 3}
+        aria-label="Next item"
+        class="{activeValue === 3
           ? 'opacity-0 pointer-events-none'
-          : ''} absolute right-0 top-[20%] h-6 w-6 rounded-full border-primary border-2 p-1 flex align-middle cursor-pointer transition duration-500 justify-center hover:bg-primary hover:border-primary"
+          : ''} lg:hidden absolute right-0 top-[20%] h-6 w-6 rounded-full border-primary border-2 p-1 flex align-middle cursor-pointer transition duration-500 justify-center hover:bg-primary hover:border-primary"
       >
-        <img alt="chevron-right" src={chevronRight} class="translate-x-[1px] brightness-200" />
+        <img alt="" src={chevronRight} class="translate-x-[1px] brightness-200" />
       </button>
     </ContentWidth>
     <div></div>
