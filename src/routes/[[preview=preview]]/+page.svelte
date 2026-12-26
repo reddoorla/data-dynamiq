@@ -45,7 +45,8 @@
   // focus goes to that item's dot.
   const step = (by: 1 | -1) => {
     activeValue += by;
-    if (activeValue === 1 || activeValue === 3) dots[activeValue - 1]?.focus();
+    if (activeValue === 1 || activeValue === 3)
+      dots[activeValue - 1]?.focus({ preventScroll: true });
   };
 
   run(() => {

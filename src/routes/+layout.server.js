@@ -5,7 +5,7 @@ export const load = async ({ cookies, route, params }) => {
   // arrive via a Prismic preview link have it set, normal visitors never do.
   // Gate the Prismic toolbar on it (the toolbar sets ~21 third-party cookies
   // that otherwise hit every visitor and fail Lighthouse Best Practices).
-  // The v5 toolbar's share links set only the second one; the toolbar sets the first from it.
+  // The v5 toolbar keeps its session in the second one and can set the first from it.
   const isPreviewSession =
     !!cookies.get("io.prismic.preview") || !!cookies.get("io.prismic.previewSession");
 

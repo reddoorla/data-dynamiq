@@ -532,7 +532,7 @@ test.describe("links to /privacy", () => {
   test("the contrast check reads the page after its web fonts settle, not before", async ({
     page,
   }) => {
-    // The page's one font is held back, and the link turns readable only once it has
+    // One stand-in font is held back, and the link turns readable only once it has
     // settled: a check that did not wait would score the dark colour.
     await page.route(/fonts\.googleapis\.com/, (route) =>
       route.fulfill({
