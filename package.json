@@ -42,7 +42,7 @@
   "type": "module",
   "packageManager": "pnpm@12.10.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.17"
   },
   "dependencies": {
     "@lucide/svelte": "^1.17.0",
