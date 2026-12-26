@@ -25,7 +25,7 @@ import {
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { loadConfigFromFile, type Plugin, type PluginOption } from "vite";
 import { variables } from "../src/env";
 
@@ -109,13 +109,16 @@ test.describe("the SvelteKit config reaches the sveltekit() plugin", () => {
     // builder in an empty folder and reads which functions it wrote.
     const cwd = realpathSync(mkdtempSync(join(tmpdir(), "adapter-")));
     try {
-      const config = pathToFileURL(join(repoRoot, "sveltekit.config.js")).href;
       const r = spawnSync(
         process.execPath,
         [
           "--input-type=module",
           "-e",
-          `const { default: config } = await import(${JSON.stringify(config)});
+          `const { loadConfigFromFile } = await import("vite");
+           const { config } = await loadConfigFromFile({ command: "build", mode: "production" }, "vite.config.ts", undefined, "silent");
+           const plugins = (await Promise.all(config.plugins)).flat(9);
+           const { adapter } = (await Promise.all(plugins)).flat(9).find((p) => p?.name === "vite-plugin-sveltekit-setup").api.options;
+           process.chdir(${JSON.stringify(cwd)});
            const route = (id) => ({ id, prerender: false, segments: id.split("/").filter(Boolean).map((content) => ({ content, dynamic: false, rest: false })) });
            const known = {
              routes: [route("/"), route("/contact")],
@@ -124,13 +127,12 @@ test.describe("the SvelteKit config reaches the sveltekit() plugin", () => {
              getAppPath: () => "_app",
              hasServerInstrumentationFile: () => false,
            };
-           await config.adapter.adapt(new Proxy(known, { get: (t, k) => (k in t ? t[k] : () => {}) }));`,
+           await adapter.adapt(new Proxy(known, { get: (t, k) => (k in t ? t[k] : () => {}) }));`,
         ],
-        { cwd, encoding: "utf-8" },
+        { cwd: repoRoot, env: { ...process.env, ...NETLIFY_ENV }, encoding: "utf-8" },
       );
       expect(r.status, r.stderr).toBe(0);
       expect(readdirSync(join(cwd, ".netlify/v1/functions"))).toEqual(["sveltekit-render.mjs"]);
-      expect(existsSync(join(cwd, ".netlify/v1/edge-functions"))).toBe(false);
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }

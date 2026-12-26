@@ -26,3 +26,15 @@ test("ending a Prismic preview reaches the published page", async ({ page, conte
   await expect.poll(() => new URL(page.url()).pathname).toBe("/");
   expect(errors).toEqual([]);
 });
+
+// A share link from the v5 toolbar carries a session and no preview token.
+test("a session cookie alone loads the toolbar", async ({ page, context, baseURL }) => {
+  test.setTimeout(90_000);
+  await page.route(/prismic\.io\/prismic\.js/, (route) =>
+    route.fulfill({ contentType: "text/javascript", body: "" }),
+  );
+  await context.addCookies([{ name: "io.prismic.previewSession", value: "x", url: baseURL! }]);
+  const toolbar = page.waitForRequest(/prismic\.io\/prismic\.js/);
+  await page.goto("/preview");
+  await toolbar;
+});

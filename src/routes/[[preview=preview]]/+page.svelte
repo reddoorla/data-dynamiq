@@ -40,6 +40,13 @@
 
   let activeValue = $state(1);
   const setActiveValue = (i: number) => (activeValue = i);
+  const dots = $state<HTMLButtonElement[]>([]);
+  // The arrow that reaches an end is disabled there, which would drop the keyboard's place, so the
+  // focus goes to that item's dot.
+  const step = (by: 1 | -1) => {
+    activeValue += by;
+    if (activeValue === 1 || activeValue === 3) dots[activeValue - 1]?.focus();
+  };
 
   run(() => {
     if (activeValue < 1) activeValue = 1;
@@ -343,10 +350,11 @@
       <div
         class="absolute h-10 flex align-middle justify-start xl:left-8 translate-x-[2px] -bottom-4 lg:hidden"
       >
-        {#each [1, 2, 3] as item (item)}
+        {#each [1, 2, 3] as item, i (item)}
           <!-- The ::before widens the 10px dot's tap target to 24px without moving it. -->
           <button
             type="button"
+            bind:this={dots[i]}
             class="relative h-[10px] w-[10px] border-[1.5px] rounded-full transition-all duration-1000 cursor-pointer hover:opacity-60 mr-4 before:absolute before:-inset-[8.5px] before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white {activeValue ===
             item
               ? 'bg-primary border-primary'
@@ -359,7 +367,7 @@
       </div>
       <button
         type="button"
-        onclick={() => activeValue--}
+        onclick={() => step(-1)}
         disabled={activeValue === 1}
         aria-label="Previous item"
         class="{activeValue === 1
@@ -370,7 +378,7 @@
       </button>
       <button
         type="button"
-        onclick={() => activeValue++}
+        onclick={() => step(1)}
         disabled={activeValue === 3}
         aria-label="Next item"
         class="{activeValue === 3

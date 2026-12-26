@@ -9,7 +9,7 @@ useIngestCapture();
 
 // Cloudflare's published always-pass test sitekey, so the Turnstile mount point is
 // in the page as it is in production. Its script never leaves the machine: the
-// browser cannot resolve the host (below), and a test that wants it stubs it.
+// browser is refused at that host (below), and a test that wants it stubs it.
 process.env.PUBLIC_TURNSTILE_SITE_KEY = "1x00000000000000000000AA";
 
 // Emulate reduced motion in tests: instant scrollIntoView (no long animated

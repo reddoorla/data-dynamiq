@@ -529,11 +529,17 @@ test.describe("links to /privacy", () => {
     );
   });
 
-  test("the contrast check reads the page after its web fonts land, not before", async ({
+  test("the contrast check reads the page after its web fonts settle, not before", async ({
     page,
   }) => {
-    // The font files are held back, and the link turns readable only once they land:
-    // a check that did not wait for them would score the dark colour.
+    // The page's one font is held back, and the link turns readable only once it has
+    // settled: a check that did not wait would score the dark colour.
+    await page.route(/fonts\.googleapis\.com/, (route) =>
+      route.fulfill({
+        contentType: "text/css",
+        body: "@font-face { font-family: 'Nunito Sans'; src: url(https://fonts.gstatic.com/held.woff2); }",
+      }),
+    );
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route(/fonts\.gstatic\.com/, async (route) => {

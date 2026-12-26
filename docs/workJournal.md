@@ -343,4 +343,8 @@ The risk in deleting markup under Tailwind is a class that a surviving page buil
 
 **The adapter's options live in a closure**, so `edge` and `split` cannot be read off the config. The new test runs the adapter against a stub builder in an empty folder and reads which functions it wrote.
 
-The smoke server now sets Cloudflare's always-pass test sitekey, so the Turnstile mount point is in the page as in production; the browser is told not to resolve `challenges.cloudflare.com`.
+The smoke server now sets Cloudflare's always-pass test sitekey, so the Turnstile mount point is in the page as in production; the browser is pointed at a closed local port for `challenges.cloudflare.com`.
+
+**The v5 toolbar needs a session.** Its live script deletes the `io.prismic.preview` cookie on load when there is no `io.prismic.previewSession` cookie, and `redirectToPreviewURL` sets that one only from `session=` in the preview link. The layout's gate now lets either cookie load the toolbar. Not checked: whether the links Prismic's editor makes for this site carry `session=`, which takes a signed-in editor. If they do not, a preview closes as soon as it opens, and the fix is `getToolbarSrc(repo)` without the version.
+
+**What review found.** Reaching an end of the carousel with an arrow disabled the button under the keyboard's focus and lost its place; the focus now goes to that item's dot. The adapter test ran without Netlify's environment, so `split: !!process.env.NETLIFY` passed it.

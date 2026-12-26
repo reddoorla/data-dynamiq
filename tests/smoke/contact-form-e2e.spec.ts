@@ -32,6 +32,13 @@ async function fillAndSubmit(page: Page, marker: string, { probe }: { probe: boo
   await page.locator('button[type="submit"], input[type="submit"]').first().click();
 }
 
+// playwright.config.ts refuses Cloudflare by host rule, which a browser behind a
+// proxy ignores. The real widget would then arrive under the submit click and move
+// the button away from it.
+test.beforeEach(({ page }) =>
+  page.route("https://challenges.cloudflare.com/**", (route) => route.abort()),
+);
+
 test("the contact form is in the server-rendered DOM, closed", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("form").first().locator('input[name="email"]')).toBeAttached();
@@ -39,10 +46,10 @@ test("the contact form is in the server-rendered DOM, closed", async ({ page }) 
   await expect(page.locator("form").first()).toBeHidden();
 });
 
-test("the Turnstile mount point is server-rendered, and its script loads only once the modal opens", async ({
+test("the Turnstile mount point is server-rendered, its script loads only once the modal opens, and its token is sent", async ({
   page,
   request,
-}) => {
+}, info) => {
   // The fleet's form-e2e probe samples `.cf-turnstile` before hydration.
   expect(await (await request.get("/")).text()).toMatch(/class="cf-turnstile/);
 
@@ -52,7 +59,7 @@ test("the Turnstile mount point is server-rendered, and its script loads only on
     return route.fulfill({
       contentType: "text/javascript",
       body: `window.turnstile = {
-        render(el, { callback }) { el.textContent = "stub widget"; callback("stub-token"); return "w1"; },
+        render(el, { sitekey, callback }) { el.textContent = sitekey; callback("stub-token"); return "w1"; },
         remove() { document.querySelector(".cf-turnstile").textContent = ""; },
       };`,
     });
@@ -63,18 +70,26 @@ test("the Turnstile mount point is server-rendered, and its script loads only on
   await expect(mount).toHaveCount(1);
   expect(scripts, "a closed modal loads no Cloudflare script").toEqual([]);
 
-  await page.getByRole("button", { name: "Contact Us", exact: true }).first().click();
-  await expect(mount).toHaveText("stub widget");
+  const opener = page.getByRole("button", { name: "Contact Us", exact: true }).first();
+  await opener.click();
+  await expect(mount).toHaveText("1x00000000000000000000AA");
   expect(scripts).toHaveLength(1);
 
   // Closing takes the widget down and leaves the mount point for the next opening.
-  await page.keyboard.press("Tab");
   await page
     .locator("div.fixed > button")
     .first()
     .evaluate((b: HTMLElement) => b.click());
   await expect(mount).toHaveText("");
   await expect(mount).toHaveCount(1);
+  await opener.click();
+  await expect(mount).toHaveText("1x00000000000000000000AA");
+
+  const marker = attemptMarker("turnstile", info);
+  await fillAndSubmit(page, marker, { probe: false });
+  await expect(page.locator('[role="status"]').first()).toBeVisible();
+  const [body] = await capturedWith(marker);
+  expect(body._meta).toMatchObject({ turnstileToken: "stub-token" });
 });
 
 test("/contact 301s to /#contact, which opens the contact modal", async ({ page, request }) => {
