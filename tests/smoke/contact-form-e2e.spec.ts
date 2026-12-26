@@ -39,6 +39,44 @@ test("the contact form is in the server-rendered DOM, closed", async ({ page }) 
   await expect(page.locator("form").first()).toBeHidden();
 });
 
+test("the Turnstile mount point is server-rendered, and its script loads only once the modal opens", async ({
+  page,
+  request,
+}) => {
+  // The fleet's form-e2e probe samples `.cf-turnstile` before hydration.
+  expect(await (await request.get("/")).text()).toMatch(/class="cf-turnstile/);
+
+  const scripts: string[] = [];
+  await page.route("https://challenges.cloudflare.com/**", (route) => {
+    scripts.push(route.request().url());
+    return route.fulfill({
+      contentType: "text/javascript",
+      body: `window.turnstile = {
+        render(el, { callback }) { el.textContent = "stub widget"; callback("stub-token"); return "w1"; },
+        remove() { document.querySelector(".cf-turnstile").textContent = ""; },
+      };`,
+    });
+  });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+  const mount = page.locator(".cf-turnstile");
+  await expect(mount).toHaveCount(1);
+  expect(scripts, "a closed modal loads no Cloudflare script").toEqual([]);
+
+  await page.getByRole("button", { name: "Contact Us", exact: true }).first().click();
+  await expect(mount).toHaveText("stub widget");
+  expect(scripts).toHaveLength(1);
+
+  // Closing takes the widget down and leaves the mount point for the next opening.
+  await page.keyboard.press("Tab");
+  await page
+    .locator("div.fixed > button")
+    .first()
+    .evaluate((b: HTMLElement) => b.click());
+  await expect(mount).toHaveText("");
+  await expect(mount).toHaveCount(1);
+});
+
 test("/contact 301s to /#contact, which opens the contact modal", async ({ page, request }) => {
   const res = await request.get("/contact?utm_source=x", { maxRedirects: 0 });
   expect(res.status()).toBe(301);

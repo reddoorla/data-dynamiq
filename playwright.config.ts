@@ -7,6 +7,11 @@ import { useIngestCapture } from "./tests/smoke/ingest-capture";
 // capture server, never to the central endpoint (tests/smoke/ingest-capture.ts).
 useIngestCapture();
 
+// Cloudflare's published always-pass test sitekey, so the Turnstile mount point is
+// in the page as it is in production. Its script never leaves the machine: the
+// browser cannot resolve the host (below), and a test that wants it stubs it.
+process.env.PUBLIC_TURNSTILE_SITE_KEY = "1x00000000000000000000AA";
+
 // Emulate reduced motion in tests: instant scrollIntoView (no long animated
 // smooth-scroll that flakes Playwright's actionability checks under parallel
 // load) and view transitions fall back to instant. Pairs with the
@@ -42,6 +47,13 @@ export default defineConfig({
   use: {
     ...base.use,
     reducedMotion: "reduce",
+    launchOptions: {
+      ...base.use?.launchOptions,
+      args: [
+        ...(base.use?.launchOptions?.args ?? []),
+        "--host-resolver-rules=MAP challenges.cloudflare.com 127.0.0.1:9",
+      ],
+    },
     ...(smokePort ? { baseURL: `http://localhost:${smokePort}` } : {}),
   },
   ...(smokePort

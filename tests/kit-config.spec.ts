@@ -13,10 +13,19 @@
 // This repo's only test runner is Playwright, so the gate is a spec here
 // rather than reddoor-starter's vitest file. It needs no browser.
 import { test, expect } from "@playwright/test";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+} from "node:fs";
 import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { loadConfigFromFile, type Plugin, type PluginOption } from "vite";
 import { variables } from "../src/env";
 
@@ -45,22 +54,33 @@ async function kitOptions(): Promise<Record<string, unknown>> {
   return (setup.api as { options: Record<string, unknown> }).options;
 }
 
+// What Netlify's build sets, so a config that sets the origin only there
+// (`process.env.NETLIFY ? { paths: { origin } } : {}`) is seen setting it.
+// The fixtures flag is cleared: with NETLIFY set, sveltekit.config.js refuses it.
+const NETLIFY_ENV: Record<string, string | undefined> = {
+  NETLIFY: "true",
+  CI: "true",
+  CONTEXT: "production",
+  URL: "https://www.example.com",
+  DEPLOY_URL: "https://6123abc--example-site.netlify.app",
+  DEPLOY_PRIME_URL: "https://deploy-preview-4--example-site.netlify.app",
+  SITE_NAME: "example-site",
+  VITE_REDDOOR_GATE_FIXTURES: undefined,
+};
+
 async function withNetlifyEnv<T>(run: () => Promise<T>): Promise<T> {
-  const names = ["URL", "DEPLOY_URL", "DEPLOY_PRIME_URL", "SITE_NAME"] as const;
-  const saved = Object.fromEntries(names.map((n) => [n, process.env[n]]));
-  Object.assign(process.env, {
-    URL: "https://www.example.com",
-    DEPLOY_URL: "https://6123abc--example-site.netlify.app",
-    DEPLOY_PRIME_URL: "https://deploy-preview-4--example-site.netlify.app",
-    SITE_NAME: "example-site",
-  });
+  const set = (env: Record<string, string | undefined>) => {
+    for (const [name, value] of Object.entries(env)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  };
+  const saved = Object.fromEntries(Object.keys(NETLIFY_ENV).map((n) => [n, process.env[n]]));
+  set(NETLIFY_ENV);
   try {
     return await run();
   } finally {
-    for (const n of names) {
-      if (saved[n] === undefined) delete process.env[n];
-      else process.env[n] = saved[n];
-    }
+    set(saved);
   }
 }
 
@@ -82,6 +102,43 @@ test.describe("the SvelteKit config reaches the sveltekit() plugin", () => {
         .filter(([, v]) => v !== undefined && v !== false)
         .map(([k]) => k),
     ).toEqual([]);
+  });
+
+  test("deploys as one serverless function: neither split per route nor on the edge", () => {
+    // The adapter keeps its options in a closure, so this runs it against a stub
+    // builder in an empty folder and reads which functions it wrote.
+    const cwd = realpathSync(mkdtempSync(join(tmpdir(), "adapter-")));
+    try {
+      const config = pathToFileURL(join(repoRoot, "sveltekit.config.js")).href;
+      const r = spawnSync(
+        process.execPath,
+        [
+          "--input-type=module",
+          "-e",
+          `const { default: config } = await import(${JSON.stringify(config)});
+           const route = (id) => ({ id, prerender: false, segments: id.split("/").filter(Boolean).map((content) => ({ content, dynamic: false, rest: false })) });
+           const known = {
+             routes: [route("/"), route("/contact")],
+             config: { files: { assets: "static" }, paths: { base: "" } },
+             log: { minor() {} },
+             getAppPath: () => "_app",
+             hasServerInstrumentationFile: () => false,
+           };
+           await config.adapter.adapt(new Proxy(known, { get: (t, k) => (k in t ? t[k] : () => {}) }));`,
+        ],
+        { cwd, encoding: "utf-8" },
+      );
+      expect(r.status, r.stderr).toBe(0);
+      expect(readdirSync(join(cwd, ".netlify/v1/functions"))).toEqual(["sveltekit-render.mjs"]);
+      expect(existsSync(join(cwd, ".netlify/v1/edge-functions"))).toBe(false);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  test("does not poll for a new version from every open tab", async () => {
+    const options = await kitOptions();
+    expect((options.version as { pollInterval: number }).pollInterval).toBe(0);
   });
 
   test("keeps `$lib` resolving: kit 3 no longer provides it", async () => {
@@ -111,7 +168,7 @@ test.describe("the origin", () => {
       ],
       {
         cwd: repoRoot,
-        env: { ...process.env, URL: "https://www.example.com" },
+        env: { ...process.env, ...NETLIFY_ENV },
         encoding: "utf-8",
       },
     );

@@ -6,7 +6,8 @@ import { test, expect, type Locator } from "@playwright/test";
  * What is measured: the element's computed text colour (`-webkit-text-fill-color`,
  * which is `color` unless set), parsed by a canvas so rgba, oklch and color-mix
  * all work, with its alpha multiplied by the `opacity` of the element and of each
- * ancestor below the ground. Before it reads anything, the helper waits for every
+ * ancestor below the ground. Before it reads anything, the helper waits for the page's web fonts,
+ * whose arrival moves the text boxes, and then for every
  * running transition and animation on the element, its ancestors and their
  * `::before` and `::after` to finish, so a colour or fade that is still changing
  * is read at rest, not mid-way.
@@ -86,6 +87,9 @@ async function contrastAgainstGround(el: Locator, name: string): Promise<number>
     const refuse = (n: Element, why: string) => ({ ok: false as const, why: `${desc(n)} ${why}` });
     const chain: Element[] = [];
     for (let n: Element | null = root; n; n = n.parentElement) chain.push(n);
+
+    // A web font that lands mid-read moves the text, and with it which ground covers it.
+    await document.fonts.ready;
 
     // Settle: wait for the running transitions and animations that drive the chain,
     // including those on its pseudo-elements, to end. Element.getAnimations() omits
@@ -523,6 +527,32 @@ test.describe("links to /privacy", () => {
     expect(await contrastAgainstGround(link, "the footer's privacy link")).toBeGreaterThanOrEqual(
       4.5,
     );
+  });
+
+  test("the contrast check reads the page after its web fonts land, not before", async ({
+    page,
+  }) => {
+    // The font files are held back, and the link turns readable only once they land:
+    // a check that did not wait for them would score the dark colour.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/fonts\.gstatic\.com/, async (route) => {
+      await held;
+      await route.abort();
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe("loading");
+    const link = page.locator('footer a[href="/privacy"]');
+    await link.evaluate((a: HTMLElement) => {
+      a.style.transition = "none";
+      a.style.color = "#222";
+      document.fonts.ready.then(() => (a.style.color = "#fff"));
+    });
+    const [ratio] = await Promise.all([
+      contrastAgainstGround(link, "the footer's privacy link"),
+      page.waitForTimeout(500).then(release),
+    ]);
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
   });
 
   test("the contact dialog shows the notice as soon as it opens, without scrolling", async ({
