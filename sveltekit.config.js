@@ -30,6 +30,8 @@ const config = {
     warningFilter: (warning) => warning.code !== "element_invalid_self_closing_tag",
   },
   adapter: adapter({ edge: false, split: false }),
+  // Kit 3 polls /_app/version.json hourly in every open tab unless told not to.
+  version: { pollInterval: 0 },
   // Kit 3 no longer provides `$lib` (`module_removed_lib`). `alias` itself is
   // deprecated (a build warning) in favour of package.json subpath imports;
   // moving to `#lib` is a fleet follow-up (reddoor-maintenance P1-45's plan).

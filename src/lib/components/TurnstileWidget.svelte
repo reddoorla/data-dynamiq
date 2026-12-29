@@ -8,14 +8,18 @@
   // the real UI (not the hidden Netlify form, which is display:none and can't
   // run a challenge); it reports its token up via `onToken` so the submit helper
   // can forward `cf-turnstile-response` to central verify.
-  let { onToken }: { onToken?: (token: string) => void } = $props();
+  //
+  // The mount point is always server-rendered; `active` gates only the script load
+  // and the render, so a widget in a closed dialog costs a visitor nothing.
+  let { active = true, onToken }: { active?: boolean; onToken?: (token: string) => void } =
+    $props();
 
   const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim();
   let turnstileEl = $state<HTMLDivElement>();
 
   $effect(() => {
     const el = turnstileEl;
-    if (!turnstileSiteKey || !el) return;
+    if (!active || !turnstileSiteKey || !el) return;
     let widgetId: string | undefined;
     let cancelled = false;
     loadTurnstile()

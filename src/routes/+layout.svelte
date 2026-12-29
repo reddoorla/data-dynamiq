@@ -1,5 +1,5 @@
 <script lang="ts">
-  import PrismicPreview from "$lib/components/PrismicPreview.svelte";
+  import { PrismicPreview } from "@prismicio/svelte/kit";
   import { page } from "$app/state";
   import { repositoryName } from "$lib/prismicio";
   import "../app.css";
