@@ -16,3 +16,9 @@ playwright-report
 test-results
 .lighthouseci
 .reddoor-a11y
+
+# canonical entries from @reddoorla/maintenance sync-configs
+dist/
+.vitest-cache/
+.tsbuildinfo
+.reddoor-a11y-spec-*/
