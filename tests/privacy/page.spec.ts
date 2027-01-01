@@ -478,7 +478,7 @@ test.describe("/privacy", () => {
     await page.goto("/privacy", { waitUntil: "domcontentloaded" });
     const text = await page.locator("article").innerText();
     expect(text).toContain('Data Dynamiq ("we") runs this website');
-    expect(text).toContain("Effective January 1, 2027");
+    expect(text).toContain("Effective January 4, 2027");
     expect(text).not.toContain("[client legal name]");
     expect(text).not.toContain("[privacy contact email]");
     await expect(
