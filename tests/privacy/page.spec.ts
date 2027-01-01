@@ -478,12 +478,20 @@ test.describe("/privacy", () => {
     await page.goto("/privacy", { waitUntil: "domcontentloaded" });
     const text = await page.locator("article").innerText();
     expect(text).toContain('Data Dynamiq ("we") runs this website');
-    expect(text).toContain("Effective October 6, 2026");
+    expect(text).toContain("Effective January 4, 2027");
     expect(text).not.toContain("[client legal name]");
     expect(text).not.toContain("[privacy contact email]");
     await expect(
       page.locator('article a[href="mailto:robbie.greenquist@gmail.com"]').first(),
     ).toBeVisible();
+  });
+
+  // GA4 gets a `generate_lead` event for each stored message (@reddoorla/maintenance 0.127.0).
+  test("says Google Analytics counts sent contact forms", async ({ page }) => {
+    await page.goto("/privacy", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("service-ga4")).toContainText(
+      "use the site. It also counts when a contact form is sent, but not what you write in it. Google sets cookies",
+    );
   });
 
   test("carries the lawyer's three wording edits (12-10 review)", async ({ page }) => {

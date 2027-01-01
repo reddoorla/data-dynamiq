@@ -348,3 +348,27 @@ The smoke server now sets Cloudflare's always-pass test sitekey, so the Turnstil
 **The v5 toolbar needs a session.** Its live script deletes the `io.prismic.preview` cookie on load when there is no `io.prismic.previewSession` cookie, and `redirectToPreviewURL` sets that one only from `session=` in the preview link. The layout's gate now lets either cookie load the toolbar. Not checked: whether the links Prismic's editor makes for this site carry `session=`, which takes a signed-in editor. If they do not, a preview closes as soon as it opens, and the fix is to bring back the local component with `getToolbarSrc(repo)`, since the package's one hard-codes the version.
 
 **What review found.** Reaching an end of the carousel with an arrow disabled the button under the keyboard's focus and lost its place; the focus now goes to that item's dot. The adapter test ran without Netlify's environment, so `split: !!process.env.NETLIFY` passed it.
+
+## 2026-12-30 — Maintenance tools 0.127.0, and a contact form that does not wait on a hung Prismic
+
+The confirmation email's wording is read from Prismic while a visitor's form is being sent. If Prismic accepted the connection and then went quiet, that read had no time limit, so the visitor waited until the function was killed (reddoorla/hedloc#88). `@reddoorla/maintenance` 0.127.0 gives each read a limit and falls back to its own wording. `reply-copy.ts` now also passes the package's abort signal to Prismic's client. Without that the limit frees the form but not the request: the client shares one in-flight request per URL, so a hung one would hold up later page loads as well.
+
+This site has no unit-test runner, so nothing here pins the signal; the same file is pinned in reddoor-starter.
+
+With this version a stored enquiry sends Google Analytics one `generate_lead` event, with the form's type and no visitor details.
+
+The home footer said © 2024 and now computes the year (reddoorla/reddoor-maintenance#2306). `eslint.config.js` is the shared one and `lighthouserc.json` is added; lint finds nothing new under it.
+
+The prerendered pages are the same HTML before and after, apart from the footer.
+
+`main-gate.yml` is the current template: a failure that is not the network's is reported at once instead of after 40 seconds (reddoorla/reddoor-maintenance#1897).
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-30 — The privacy page says Google Analytics counts sent forms
+
+The site sends Google Analytics one `generate_lead` event for each stored form from 0.127.0. The privacy page now says so where it describes Google Analytics: "It also counts when a contact form is sent, but not what you write in it." The effective date moves to today. The operator approved the sentence for every site that sends the event (reddoorla/reddoor-workspace `decisions/2026-12-29-2145-julia-privacy-lead-event.md`).
+
+## 2027-01-01: the privacy page is dated January 4
+
+The operator merges on Monday, January 4, 2027, so the effective date moves from January 1 to that day. The policy promises a new effective date with each change, and the date has to be the day it goes live. If the promotion to `main` slips past January 4, the date moves again first.
